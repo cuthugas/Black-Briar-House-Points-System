@@ -197,4 +197,32 @@ describe('standalone Mongo point awards', () => {
     expect(adminExport.status).toBe(200);
     expect(adminExport.text).toContain('awardedPoints');
   });
+
+  it('neutralizes CSV formula injection in exports', async () => {
+    await request(app)
+      .post('/api/points/events')
+      .set('Authorization', `Bearer ${signToken(teacher)}`)
+      .send({
+        houseId: houses.hickory._id.toString(),
+        studentName: '=cmd',
+        basePoints: 5,
+        category: 'Academic Effort',
+        note: '+SUM(1,2)'
+      });
+
+    const adminExport = await request(app).get('/api/points/export/events').set('Authorization', `Bearer ${signToken(admin)}`);
+    expect(adminExport.status).toBe(200);
+    expect(adminExport.text).toContain("\"'=cmd\"");
+    expect(adminExport.text).toContain("\"'+SUM(1,2)\"");
+  });
+
+  it('returns 501 for inactive reading exchange endpoints instead of transaction errors', async () => {
+    const response = await request(app)
+      .post('/api/reading/exchange')
+      .set('Authorization', `Bearer ${signToken(teacher)}`)
+      .send({ studentId: student._id.toString(), pages: 25 });
+
+    expect(response.status).toBe(501);
+    expect(response.body.message).toContain('not active');
+  });
 });

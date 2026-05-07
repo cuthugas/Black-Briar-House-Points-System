@@ -214,7 +214,11 @@ describe('scaled point awards', () => {
       });
 
     const payload = io.emit.mock.calls[0][1];
-    expect(payload).toEqual(expect.objectContaining({ houseName: 'Sycamore House', studentName: 'Willa Crowe', basePoints: 10, awardedPoints: 20 }));
+    expect(payload).toEqual({ houseName: 'Sycamore House', awardedPoints: 20, updatedHouseTotal: 20 });
+    expect(JSON.stringify(payload)).not.toContain('Willa Crowe');
+    expect(payload.studentName).toBeUndefined();
+    expect(payload.note).toBeUndefined();
+    expect(payload.category).toBeUndefined();
     expect(JSON.stringify(payload)).not.toContain('teacher@test.local');
     expect(payload.awardedBy).toBeUndefined();
   });

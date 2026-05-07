@@ -14,7 +14,7 @@
     "dev:fresh": "npm run kill:ports && npm run dev",
     "dev:backend": "npm --workspace backend run dev",
     "dev:frontend": "npm --workspace frontend run dev",
-    "mongo": "docker compose up -d",
+    "mongo:docker": "docker compose up -d",
     "seed:staff": "npm --workspace backend run seed:staff",
     "check:staff-login": "npm --workspace backend run check:staff-login",
     "test": "npm --workspaces run test",

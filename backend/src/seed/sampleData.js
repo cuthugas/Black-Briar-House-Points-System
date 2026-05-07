@@ -1,14 +1,5 @@
 export const houses = [
   {
-    name: 'Hollow House',
-    slug: 'hollow',
-    motto: 'They listen to wind and walk quiet paths.',
-    crestIcon: 'branch',
-    membersCount: 12,
-    colorScheme: { primary: '#1f382d', secondary: '#667267', accent: '#c9a35a' },
-    totalPoints: 146
-  },
-  {
     name: 'Hickory House',
     slug: 'hickory',
     motto: 'Rooted, resilient, difficult to break.',
@@ -49,7 +40,7 @@ export const houses = [
 export const users = [
   { name: 'Ada Blackwood', email: 'admin@blackbriar.local', role: 'admin' },
   { name: 'Elias Thorne', email: 'teacher@blackbriar.local', role: 'teacher' },
-  { name: 'Mara Vale', email: 'mara@blackbriar.local', role: 'student', houseSlug: 'hollow', individualPoints: 32, readingPages: 110, earnedTiers: [1, 2, 3, 4, 5] },
+  { name: 'Mara Vale', email: 'mara@blackbriar.local', role: 'student', houseSlug: 'oak', individualPoints: 32, readingPages: 110, earnedTiers: [1, 2, 3, 4, 5] },
   { name: 'Jonas Pike', email: 'jonas@blackbriar.local', role: 'student', houseSlug: 'hickory', individualPoints: 24, readingPages: 55, earnedTiers: [1, 2, 3, 4] },
   { name: 'Willa Crowe', email: 'willa@blackbriar.local', role: 'student', houseSlug: 'sycamore', individualPoints: 41, readingPages: 151, earnedTiers: [1, 2, 3, 4, 5, 6] },
   { name: 'Nell Briar', email: 'nell@blackbriar.local', role: 'student', houseSlug: 'laurel', individualPoints: 18, readingPages: 25, earnedTiers: [1, 2, 3] }

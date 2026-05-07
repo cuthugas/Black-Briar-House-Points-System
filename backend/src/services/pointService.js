@@ -188,6 +188,41 @@ export async function voidPointEvent({ eventId, voidedById, voidReason = '' }) {
   };
 }
 
+export function publicPointSocketDto(result) {
+  const event = result.event || {};
+  const awardedPoints = event.status === 'voided' ? -(event.awardedPoints ?? event.amount ?? 0) : event.awardedPoints ?? event.amount ?? 0;
+
+  return {
+    houseName: result.house?.name || event.houseName,
+    awardedPoints,
+    updatedHouseTotal: result.house?.totalPoints ?? event.updatedHouseTotal
+  };
+}
+
+export async function recalculateHouseTotals() {
+  const totals = await PointEvent.aggregate([
+    { $match: { status: { $ne: 'voided' } } },
+    {
+      $group: {
+        _id: '$house',
+        totalPoints: { $sum: { $ifNull: ['$awardedPoints', '$amount'] } }
+      }
+    }
+  ]);
+  const totalByHouse = new Map(totals.map((item) => [String(item._id), item.totalPoints]));
+  const houses = await House.find();
+  const updates = await Promise.all(
+    houses.map(async (house) => {
+      const totalPoints = totalByHouse.get(String(house._id)) || 0;
+      house.totalPoints = totalPoints;
+      await house.save();
+      return { id: house._id, name: house.name, totalPoints };
+    })
+  );
+
+  return updates;
+}
+
 export function staffPointEventDto({ event, house, awardedBy }) {
   return {
     eventId: event._id,

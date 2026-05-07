@@ -6,7 +6,7 @@ import { House } from '../models/House.js';
 import { PointEvent } from '../models/PointEvent.js';
 import { PointSuggestion } from '../models/PointSuggestion.js';
 import { negativeCategories, positiveCategories, validBasePointValues } from '../domain/housePointRules.js';
-import { awardScaledHousePoints, staffPointEventDto, voidPointEvent } from '../services/pointService.js';
+import { awardScaledHousePoints, publicPointSocketDto, recalculateHouseTotals, staffPointEventDto, voidPointEvent } from '../services/pointService.js';
 
 export const pointRoutes = express.Router();
 
@@ -97,6 +97,15 @@ pointRoutes.get('/export/:type', requireAuth, requireRole('admin'), async (req, 
   }
 });
 
+pointRoutes.post('/recalculate-house-totals', requireAuth, requireRole('admin'), async (req, res, next) => {
+  try {
+    const houses = await recalculateHouseTotals();
+    res.json({ houses });
+  } catch (error) {
+    next(error);
+  }
+});
+
 pointRoutes.post(
   '/events',
   requireAuth,
@@ -122,8 +131,7 @@ pointRoutes.post(
         note: req.body.note,
         awardedById: req.user._id
       });
-      // TODO: move point notifications into authenticated socket rooms before private classroom views expand.
-      req.app.get('io').emit('points:changed', result.event);
+      req.app.get('io').emit('points:changed', publicPointSocketDto(result));
       res.status(201).json(result);
     } catch (error) {
       next(error);
@@ -143,8 +151,7 @@ pointRoutes.post(
         voidedById: req.user._id,
         voidReason: req.body.voidReason
       });
-      // TODO: move point notifications into authenticated socket rooms before private classroom views expand.
-      req.app.get('io').emit('points:changed', result.event);
+      req.app.get('io').emit('points:changed', publicPointSocketDto(result));
       res.json(result);
     } catch (error) {
       next(error);
@@ -163,6 +170,10 @@ function toCsv(rows) {
 }
 
 function csvCell(value) {
-  const text = value === undefined || value === null ? '' : String(value);
+  const text = neutralizeCsvFormula(value === undefined || value === null ? '' : String(value));
   return `"${text.replaceAll('"', '""')}"`;
+}
+
+function neutralizeCsvFormula(text) {
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 }

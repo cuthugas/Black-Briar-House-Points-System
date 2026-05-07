@@ -157,6 +157,7 @@ function PublicHome({ houses, lastUpdated, error, toast, setToast, onSuggestionC
     <main className="public-shell forest-stage">
       <Atmosphere />
       <div className="forest-backdrop" />
+      <div className="mist-layer" />
       <div className="forest-mist" />
       <header className="public-header crest-corner-header">
         <div className="brand-cluster">
@@ -179,12 +180,12 @@ function PublicHome({ houses, lastUpdated, error, toast, setToast, onSuggestionC
             <div className="crest-mark"><KeyRound size={34} /></div>
             <div>
               <p>Black Briar Lodge</p>
-              <h1>House Standings</h1>
+              <h1 className="carved-title">House Standings</h1>
               <span>{lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Gathering the ledger...'}</span>
             </div>
           </div>
           {leader && (
-            <div className="leader-ribbon" aria-label={`Leading house: ${leader.name}`}>
+            <div className="leader-lantern" aria-label={`Leading house: ${leader.name}`}>
               <Crown size={20} />
               <span>Lantern Lead</span>
               <strong>{leader.name}</strong>
@@ -213,7 +214,8 @@ function PublicHome({ houses, lastUpdated, error, toast, setToast, onSuggestionC
 }
 
 function StaffLoginPage({ user, setUser }) {
-  const [login, setLogin] = useState({ email: 'teacher@blackbriar.local', password: 'password123' });
+  const defaultLogin = import.meta.env.DEV ? { email: 'teacher@blackbriar.local', password: 'password123' } : { email: '', password: '' };
+  const [login, setLogin] = useState(defaultLogin);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -397,7 +399,7 @@ function HouseStandingCard({ house }) {
         <div className="standing-identity">{identity.epithet}</div>
       </div>
       <div className="standing-motif">{identity.motif}</div>
-      <div className="house-score">{house.totalPoints}</div>
+      <div className="house-score" aria-hidden="true">{house.totalPoints}</div>
     </article>
   );
 }

@@ -1,14 +1,10 @@
 import express from 'express';
-import mongoose from 'mongoose';
 import { z } from 'zod';
-import { calculatePooledReadingExchangePoints, getCurrentWeekKey, getReadingExchangeBasePoints, readingTiers } from '../domain/readingRules.js';
+import { readingTiers } from '../domain/readingRules.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { ReadingExchange } from '../models/ReadingExchange.js';
-import { User } from '../models/User.js';
 import { logReading } from '../services/readingService.js';
-import { awardPoints } from '../services/pointService.js';
-import { assertObjectId, isObjectId } from '../utils/objectId.js';
+import { isObjectId } from '../utils/objectId.js';
 
 export const readingRoutes = express.Router();
 
@@ -62,64 +58,7 @@ readingRoutes.post(
     })
   ),
   async (req, res, next) => {
-    try {
-      assertObjectId(req.body.studentId, 'studentId');
-      const weekKey = req.body.weekKey || getCurrentWeekKey();
-      const session = await mongoose.startSession();
-      let response;
-
-      try {
-        await session.withTransaction(async () => {
-          const student = await User.findById(req.body.studentId).populate('house').session(session);
-          if (!student?.house) {
-            const error = new Error('Student or house not found.');
-            error.statusCode = 404;
-            throw error;
-          }
-          if (student.readingPages < req.body.pages) {
-            const error = new Error('Student does not have enough pages.');
-            error.statusCode = 400;
-            throw error;
-          }
-
-          const baseHousePoints = getReadingExchangeBasePoints(req.body.pages);
-          const [exchange] = await ReadingExchange.create(
-            [
-              {
-                student: student._id,
-                house: student.house._id,
-                submittedBy: req.user._id,
-                weekKey,
-                pages: req.body.pages,
-                baseHousePoints
-              }
-            ],
-            { session }
-          );
-
-          student.readingPages -= req.body.pages;
-          await student.save({ session });
-
-          response = {
-            exchange: {
-              id: exchange._id,
-              studentName: student.name,
-              houseName: student.house.name,
-              weekKey,
-              pages: exchange.pages,
-              baseHousePoints: exchange.baseHousePoints,
-              status: exchange.status
-            }
-          };
-        });
-      } finally {
-        await session.endSession();
-      }
-
-      res.status(201).json(response);
-    } catch (error) {
-      next(error);
-    }
+    res.status(501).json({ message: 'Reading exchange endpoints are not active in the current house ledger.' });
   }
 );
 
@@ -134,63 +73,6 @@ readingRoutes.post(
     })
   ),
   async (req, res, next) => {
-    try {
-      assertObjectId(req.body.houseId, 'houseId');
-      const weekKey = req.body.weekKey || getCurrentWeekKey();
-      const session = await mongoose.startSession();
-      let response;
-
-      try {
-        await session.withTransaction(async () => {
-          const exchanges = await ReadingExchange.find({ house: req.body.houseId, weekKey, status: 'submitted' }).populate('house').session(session);
-          if (!exchanges.length) {
-            const error = new Error('No submitted reading exchanges found for this house and week.');
-            error.statusCode = 404;
-            throw error;
-          }
-
-          const house = exchanges[0].house;
-          const baseHousePoints = exchanges.reduce((total, exchange) => total + exchange.baseHousePoints, 0);
-          const scaledHousePoints = calculatePooledReadingExchangePoints(baseHousePoints, house.membersCount);
-
-          const result = await awardPoints({
-            houseId: house._id,
-            awardedById: req.user._id,
-            amount: scaledHousePoints,
-            reason: `Weekly reading exchange: ${weekKey}`,
-            category: 'reading',
-            metadata: {
-              weekKey,
-              exchangeIds: exchanges.map((exchange) => exchange._id),
-              baseHousePoints,
-              membersCount: house.membersCount
-            },
-            session
-          });
-
-          await ReadingExchange.updateMany(
-            { _id: { $in: exchanges.map((exchange) => exchange._id) } },
-            { status: 'finalized', finalizedBy: req.user._id, finalizedAt: new Date(), pointEvent: result.event.eventId },
-            { session }
-          );
-
-          response = {
-            ...result,
-            weekKey,
-            baseHousePoints,
-            scaledHousePoints,
-            finalizedSubmissions: exchanges.length
-          };
-        });
-      } finally {
-        await session.endSession();
-      }
-
-      // TODO: move point notifications into authenticated socket rooms before private classroom views expand.
-      req.app.get('io').emit('points:changed', response.event);
-      res.status(201).json(response);
-    } catch (error) {
-      next(error);
-    }
+    res.status(501).json({ message: 'Reading exchange endpoints are not active in the current house ledger.' });
   }
 );

@@ -38,11 +38,11 @@ createdUsers.push(...(await ensureStaffUsers()));
 
 const teacher = createdUsers.find((user) => user.role === 'teacher');
 const events = [
-  ['hollow', 'mara@blackbriar.local', 12, 'Original insight during discussion', 'academic'],
-  ['sycamore', 'willa@blackbriar.local', 15, 'Helped organize a reading circle', 'leadership'],
-  ['hickory', 'jonas@blackbriar.local', 8, 'Strong sportsmanship in competition', 'community'],
-  ['laurel', 'nell@blackbriar.local', 10, 'Shared original poem with class', 'creative'],
-  ['oak', null, -4, 'Cleanup duty missed after event', 'behavior']
+  ['oak', 'mara@blackbriar.local', 20, 'Original insight during discussion', 'Academic Effort'],
+  ['sycamore', 'willa@blackbriar.local', 40, 'Helped organize a reading circle', 'Leadership & Responsibility'],
+  ['hickory', 'jonas@blackbriar.local', 10, 'Strong sportsmanship in competition', 'Character & Community'],
+  ['laurel', 'nell@blackbriar.local', 25, 'Shared original poem with class', 'Creative Achievement'],
+  ['oak', null, -9, 'Cleanup duty missed after event', 'Ecosystem Correction']
 ];
 
 for (const [houseSlug, email, amount, reason, category] of events) {
@@ -63,10 +63,10 @@ for (const [houseSlug, email, amount, reason, category] of events) {
 }
 
 await Notification.create({
-  house: houseBySlug.get('hollow')._id,
+  house: houseBySlug.get('oak')._id,
   type: 'house_milestone',
-  title: 'Hollow House crossed 100 points',
-  message: 'A quiet bell rang somewhere under the floorboards.'
+  title: 'Oak House crossed 100 points',
+  message: 'A steady bell rang from the old lodge hearth.'
 });
 
 console.log('Seeded Black Briar Lodge sample data.');

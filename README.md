@@ -12,7 +12,9 @@ A full-stack house points ledger for a dark Appalachian lodge setting. The curre
 ## Quick Start
 
 1. Copy `backend/.env.example` to `backend/.env`.
-2. Start MongoDB locally.
+2. Start MongoDB.
+   - Direct MongoDB users: start your local MongoDB service.
+   - Docker users: run `docker compose up -d` or `npm.cmd run mongo:docker`.
 3. Install dependencies with `npm install`.
 4. Reset staff logins with `npm.cmd run seed:staff`, or seed all sample data with `npm.cmd run seed`.
 5. Start both apps normally with `npm.cmd run dev`.
@@ -68,6 +70,6 @@ Reading/reward systems remain in the codebase but are de-emphasized in the main 
 
 ## Reading Exchange Flow
 
-Reading exchanges are banked by week. Teachers/admins submit student exchanges with `POST /api/reading/exchange`, then finalize the house batch with `POST /api/reading/exchange/finalize`. Finalization pools all submitted base house points for the house/week, divides by the house member count, and records one sanitized house-point event.
+Reading exchange endpoints are currently disabled with a `501` response because reading is de-emphasized in the active house ledger. This avoids MongoDB transaction failures on normal standalone local MongoDB installs.
 
 Point awards use atomic house total updates and work with a normal local MongoDB instance.

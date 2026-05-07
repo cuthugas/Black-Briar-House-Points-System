@@ -18,7 +18,7 @@ export function createApp() {
   app.use(cors({ origin: env.clientOrigin, credentials: true }));
   app.use(express.json());
   app.use(morgan('dev'));
-  app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 500 }));
+  app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: true, legacyHeaders: false }));
 
   app.get('/', (req, res) =>
     res.json({

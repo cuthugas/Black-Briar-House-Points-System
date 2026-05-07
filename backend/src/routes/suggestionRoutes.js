@@ -1,15 +1,24 @@
 import express from 'express';
 import mongoose from 'mongoose';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { allowedHouseSlugs, positiveCategories, validBasePointValues } from '../domain/housePointRules.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { House } from '../models/House.js';
 import { PointSuggestion } from '../models/PointSuggestion.js';
-import { awardScaledHousePoints, voidPointEvent } from '../services/pointService.js';
+import { awardScaledHousePoints, publicPointSocketDto, voidPointEvent } from '../services/pointService.js';
 import { assertObjectId } from '../utils/objectId.js';
 
 export const suggestionRoutes = express.Router();
+
+const publicSuggestionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many point suggestions. Please wait before submitting another.' }
+});
 
 const suggestionSchema = z.object({
   nomineeStudentName: z.string().trim().min(1, 'Student name is required.').max(80),
@@ -46,7 +55,7 @@ function suggestionDto(suggestion) {
   };
 }
 
-suggestionRoutes.post('/', validate(suggestionSchema), async (req, res, next) => {
+suggestionRoutes.post('/', publicSuggestionLimiter, validate(suggestionSchema), async (req, res, next) => {
   try {
     const house = await resolveHouse(req.body.houseId);
     if (!house) return res.status(404).json({ message: 'House not found.' });
@@ -144,8 +153,7 @@ suggestionRoutes.post(
       const approvedSuggestion = await PointSuggestion.findById(suggestion._id).populate('house', 'name slug');
       const response = { suggestion: suggestionDto(approvedSuggestion), ...result };
 
-      // TODO: move point notifications into authenticated socket rooms before private classroom views expand.
-      req.app.get('io').emit('points:changed', response.event);
+      req.app.get('io').emit('points:changed', publicPointSocketDto(response));
       res.status(201).json(response);
     } catch (error) {
       next(error);
