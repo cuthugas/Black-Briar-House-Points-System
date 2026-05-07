@@ -23,10 +23,10 @@ const scalingTable = {
   'Laurel House': { 5: 15, 10: 25, 20: 50, 25: 70, 50: 135, 100: 260 }
 };
 const houseIdentities = {
-  'Oak House': { epithet: 'The Hearthkeeper', motif: 'Stone / earth / sage', icon: Crown },
-  'Sycamore House': { epithet: 'The Seeker', motif: 'Mist / silver / moss', icon: Moon },
-  'Hickory House': { epithet: 'The Edgewalker', motif: 'Smoke / twilight / rust', icon: Shield },
-  'Laurel House': { epithet: 'The Wildheart', motif: 'Firelight / crimson / gold', icon: Flame }
+  'Oak House': { epithet: 'The Hearthkeeper', motif: 'Oak / Stone / Sheepsquatch', icon: Crown },
+  'Sycamore House': { epithet: 'The Seeker', motif: 'Sycamore / Mist / Flatwoods', icon: Moon },
+  'Hickory House': { epithet: 'The Edgewalker', motif: 'Hickory / Smoke / Mothman', icon: Shield },
+  'Laurel House': { epithet: 'The Wildheart', motif: 'Laurel / Firelight / Snallygaster', icon: Flame }
 };
 
 function requestErrorMessage(error, fallback) {
@@ -154,14 +154,16 @@ function PublicHome({ houses, lastUpdated, error, toast, setToast, onSuggestionC
   const [suggestOpen, setSuggestOpen] = useState(false);
 
   return (
-    <main className="public-shell">
+    <main className="public-shell forest-stage">
       <Atmosphere />
-      <header className="public-header">
+      <div className="forest-backdrop" />
+      <div className="forest-mist" />
+      <header className="public-header crest-corner-header">
         <div className="brand-cluster">
-          <div className="brand-mark"><KeyRound size={26} /></div>
+          <div className="brand-mark lodge-seal"><TreePine size={24} /></div>
           <div>
-            <strong>Black Briar Ledger</strong>
-            <span>House standings</span>
+            <strong>Black Briar Lodge</strong>
+            <span>Appalachian house standings</span>
           </div>
         </div>
         <button className="ghost-button" onClick={() => navigate('/staff')}>Staff Login</button>
@@ -169,28 +171,34 @@ function PublicHome({ houses, lastUpdated, error, toast, setToast, onSuggestionC
 
       {toast && <button className="toast" onClick={() => setToast('')}><Bell size={16} />{toast}</button>}
 
-      <section className="hero-ledger">
-        <div className="hero-copy">
-          <p>Black Briar Lodge</p>
-          <h1>House Standings</h1>
-          <span>{lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Gathering the ledger...'}</span>
-        </div>
-        {leader && (
-          <div className="leader-callout">
-            <Crown size={28} />
-            <span>Current leader</span>
-            <strong>{leader.name}</strong>
+      <section className="lodge-crest-stage" aria-label="Black Briar house standings">
+        <div className="blackbriar-crest">
+          <div className="crest-divider crest-divider-vertical" />
+          <div className="crest-divider crest-divider-horizontal" />
+          <div className="crest-medallion">
+            <div className="crest-mark"><KeyRound size={34} /></div>
+            <div>
+              <p>Black Briar Lodge</p>
+              <h1>House Standings</h1>
+              <span>{lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Gathering the ledger...'}</span>
+            </div>
           </div>
-        )}
+          {leader && (
+            <div className="leader-ribbon" aria-label={`Leading house: ${leader.name}`}>
+              <Crown size={20} />
+              <span>Lantern Lead</span>
+              <strong>{leader.name}</strong>
+            </div>
+          )}
+          <section className="crest-quarters">
+            {error && <div className="empty-state">{error}</div>}
+            {!error && rankedHouses.length === 0 && <div className="empty-state">Loading standings...</div>}
+            {rankedHouses.map((house) => <HouseStandingCard key={house.name} house={house} />)}
+          </section>
+        </div>
       </section>
 
-      <section className="standings-board">
-        {error && <div className="empty-state">{error}</div>}
-        {!error && rankedHouses.length === 0 && <div className="empty-state">Loading standings...</div>}
-        {rankedHouses.map((house) => <HouseStandingCard key={house.name} house={house} />)}
-      </section>
-
-      <section className="suggestion-band">
+      <section className="suggestion-band suggestion-drawer forest-drawer">
         <button className="suggest-toggle" onClick={() => setSuggestOpen((open) => !open)}>
           <span>
             <small>Seen something worth honoring?</small>
@@ -318,6 +326,23 @@ function ProtectedDashboard({ authChecked, user, houses, events, suggestions, lo
     }
   }
 
+  async function exportCsv(type) {
+    setError('');
+    setSuccess('');
+    try {
+      const res = await api.get(`/points/export/${type}`, { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `black-briar-${type}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setSuccess('Export prepared.');
+    } catch (err) {
+      setError(requestErrorMessage(err, 'Unable to export data. Please try again.'));
+    }
+  }
+
   return (
     <main className="staff-shell">
       <Atmosphere />
@@ -337,7 +362,7 @@ function ProtectedDashboard({ authChecked, user, houses, events, suggestions, lo
       <section className="operations-grid staff-grid">
         <PointForm houses={houses} form={pointForm} setForm={setPointForm} onSubmit={submitPoints} error={error} success={success} />
         <SuggestionQueue suggestions={suggestions} onApprove={approveSuggestion} onReject={rejectSuggestion} />
-        <AuditPanel events={events} isAdmin={user.role === 'admin'} onVoid={voidEvent} />
+        <AuditPanel events={events} isAdmin={user.role === 'admin'} onVoid={voidEvent} onExport={exportCsv} />
       </section>
     </main>
   );
@@ -356,14 +381,23 @@ function HouseStandingCard({ house }) {
   const identity = houseIdentities[house.name] || {};
   const Icon = identity.icon || crestIcons[house.crestIcon] || Shield;
   const isLeader = house.rank === 1;
+  const houseSlug = house.name.toLowerCase().replace(/\s+house$/, '').replace(/\s+/g, '-');
   return (
-    <article className={`standing-card ${isLeader ? 'leader' : ''}`} style={{ '--house': house.colorScheme.primary, '--accent': house.colorScheme.accent, '--secondary': house.colorScheme.secondary }}>
-      <span className="standing-rank">#{house.rank}</span>
-      <span className="standing-crest"><Icon /></span>
-      <div className="standing-name">{house.name}</div>
-      <div className="standing-identity">{identity.epithet}</div>
+    <article
+      className={`crest-quarter house-${houseSlug} ${isLeader ? 'leader-glow' : ''}`}
+      style={{ '--house': house.colorScheme.primary, '--accent': house.colorScheme.accent, '--secondary': house.colorScheme.secondary }}
+      aria-label={`${house.name}, rank ${house.rank}, ${house.totalPoints} points`}
+    >
+      <div className="quarter-topline">
+        <span className="rank-carving">#{house.rank}</span>
+        <span className="quarter-icon"><Icon /></span>
+      </div>
+      <div className="house-banner">
+        <div className="standing-name">{house.name}</div>
+        <div className="standing-identity">{identity.epithet}</div>
+      </div>
       <div className="standing-motif">{identity.motif}</div>
-      <div className="standing-points">{house.totalPoints}</div>
+      <div className="house-score">{house.totalPoints}</div>
     </article>
   );
 }
@@ -484,10 +518,19 @@ function SuggestionQueue({ suggestions, onApprove, onReject }) {
   );
 }
 
-function AuditPanel({ events, isAdmin, onVoid }) {
+function AuditPanel({ events, isAdmin, onVoid, onExport }) {
   return (
     <section className="tool-panel activity">
-      <h2>{isAdmin ? 'Audit Log' : 'Class History'}</h2>
+      <div className="panel-heading">
+        <h2>{isAdmin ? 'Audit Log' : 'Class History'}</h2>
+        {isAdmin && (
+          <div className="export-actions" aria-label="Export data">
+            <button type="button" className="ghost-button compact" onClick={() => onExport('events')}>Events CSV</button>
+            <button type="button" className="ghost-button compact" onClick={() => onExport('suggestions')}>Suggestions CSV</button>
+            <button type="button" className="ghost-button compact" onClick={() => onExport('houses')}>Houses CSV</button>
+          </div>
+        )}
+      </div>
       {events.length === 0 && <div className="empty-state small">No point events yet.</div>}
       {events.slice(0, 12).map((item) => (
         <div className="activity-row" key={item.eventId}>

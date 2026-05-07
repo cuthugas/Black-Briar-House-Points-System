@@ -12,16 +12,36 @@ A full-stack house points ledger for a dark Appalachian lodge setting. The curre
 ## Quick Start
 
 1. Copy `backend/.env.example` to `backend/.env`.
-2. Start MongoDB locally as a replica set, or run `npm run mongo`.
+2. Start MongoDB locally.
 3. Install dependencies with `npm install`.
-4. Reset staff logins with `npm run seed:staff`, or seed all sample data with `npm run seed`.
-5. Start both apps with `npm run dev`.
+4. Reset staff logins with `npm.cmd run seed:staff`, or seed all sample data with `npm.cmd run seed`.
+5. Start both apps normally with `npm.cmd run dev`.
+
+If a previous dev server is stuck on port `5173` or `4001`, cleanly restart with:
+
+```powershell
+npm.cmd run dev:fresh
+```
+
+This runs `npm.cmd run kill:ports` first, then starts the normal dev environment.
 
 Frontend: `http://localhost:5173`
 
 Backend API: `http://localhost:4001`
 
 Open the frontend URL for the app preview. The backend API URL returns JSON only.
+
+## Testing and Local Dev Startup
+
+```powershell
+npm.cmd test
+npm.cmd run build
+npm.cmd run dev:fresh
+```
+
+Use `npm.cmd run dev:fresh` when local ports get stuck. Open the app at:
+
+`http://localhost:5173`
 
 ## Sample Logins
 
@@ -50,4 +70,4 @@ Reading/reward systems remain in the codebase but are de-emphasized in the main 
 
 Reading exchanges are banked by week. Teachers/admins submit student exchanges with `POST /api/reading/exchange`, then finalize the house batch with `POST /api/reading/exchange/finalize`. Finalization pools all submitted base house points for the house/week, divides by the house member count, and records one sanitized house-point event.
 
-MongoDB transactions are used for point awards and exchange finalization, so the database must run in replica-set mode.
+Point awards use atomic house total updates and work with a normal local MongoDB instance.

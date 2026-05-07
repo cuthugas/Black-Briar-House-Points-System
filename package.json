@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "npm-run-all --parallel dev:backend dev:frontend",
     "dev:all": "npm-run-all --parallel dev:backend dev:frontend",
+    "kill:ports": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/kill-dev-ports.ps1",
+    "dev:fresh": "npm run kill:ports && npm run dev",
     "dev:backend": "npm --workspace backend run dev",
     "dev:frontend": "npm --workspace frontend run dev",
     "mongo": "docker compose up -d",
